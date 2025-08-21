@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+  master:
+    image: postgres:15
+    container_name: pg-master
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: mydb
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./master/data:/var/lib/postgresql/data
+      - ./master/init:/docker-entrypoint-initdb.d
+    command:
+      - "postgres"
+      - "-c"
+      - "wal_level=replica"
+      - "-c"
+      - "max_wal_senders=10"
+      - "-c"
+      - "max_replication_slots=10"
+      - "-c"
+      - "hot_standby=on"
+
+  slave:
+    image: postgres:15
+    container_name: pg-slave
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: mydb
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./slave/data:/var/lib/postgresql/data
+    depends_on:
+      - master
+    command:
+      - "postgres"
+      - "-c"
+      - "hot_standby=on"
+
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: pgadmin
+    restart: always
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    depends_on:
+      - master
+      - slave
+
+volumes:
+  master_data:
+  slave_data:
